@@ -82,7 +82,7 @@ HBITMAP RenderCard(const FlyoutData& d, int dpi, int* outW, int* outH) {
     Font fPct(uiLight.get(), 22 * k, FontStyleRegular, UnitPixel);
     Font fEst(uiSemi.get(), 15 * k, FontStyleRegular, UnitPixel);
     Font fSmall(ui.get(), 11.5f * k, FontStyleRegular, UnitPixel);
-    Font fGlyph(icons.get(), 18 * k, FontStyleRegular, UnitPixel);
+    Font fGlyph(icons.get(), 30 * k, FontStyleRegular, UnitPixel);
     StringFormat fmt(StringFormat::GenericTypographic());
     fmt.SetFormatFlags(fmt.GetFormatFlags() | StringFormatFlagsNoWrap | StringFormatFlagsMeasureTrailingSpaces);
 
@@ -130,20 +130,10 @@ HBITMAP RenderCard(const FlyoutData& d, int dpi, int* outW, int* outH) {
     const REAL x0 = M + pad, x1 = M + W - pad;
     REAL y = M + pad;
 
-    // Header: tinted tile with the device glyph, name, connection, status chip.
+    // Header: the device glyph itself in the device colour (no plate behind it),
+    // name, connection, status chip.
     {
-        GraphicsPath tp;
-        RoundRect(tp, x0, y, tile, tile, 9 * k);
-        Color tileFill = d.accent.solidTile ? C(d.accent.main)
-                                            : C(d.light ? d.accent.onLight : d.accent.main, d.light ? 30 : 44);
-        SolidBrush tb(tileFill);
-        g.FillPath(&tb, &tp);
-        if (d.accent.solidTile) {  // AULA: yellow tile, black ring + glyph
-            Pen ring(Color(255, 18, 18, 18), 1.2f * k);
-            g.DrawPath(&ring, &tp);
-        }
-        Color glyphCol = d.accent.solidTile ? C(d.accent.deep) : accent;
-        SolidBrush gb(glyphCol);
+        SolidBrush gb(accent);
         const wchar_t* glyph = d.simple ? L"\xE83F" : DeviceGlyph(d.kind);
         RectF gr;
         g.MeasureString(glyph, -1, &fGlyph, PointF(0, 0), &fmt, &gr);
@@ -232,7 +222,7 @@ HBITMAP RenderCard(const FlyoutData& d, int dpi, int* outW, int* outH) {
                 SolidBrush sb(Color(120, accent.GetR(), accent.GetG(), accent.GetB()));
                 g.FillPath(&sb, &fill);
             } else {
-                Color from = d.accent.solidTile ? Color(255, 214, 150, 0) : C(d.light ? d.accent.onLight : d.accent.deep);
+                Color from = d.accent.solidTile ? Color(255, 150, 108, 0) : C(d.light ? d.accent.onLight : d.accent.deep);
                 if (!d.light && !d.accent.solidTile)  // lift the deep tone so the bar never looks empty
                     from = Color(255, (BYTE)((from.GetR() + accent.GetR()) / 2), (BYTE)((from.GetG() + accent.GetG()) / 2),
                                  (BYTE)((from.GetB() + accent.GetB()) / 2));
@@ -482,6 +472,10 @@ void Flyout::Tick() {
             ShowWindow(hwnd_, SW_HIDE);
             visible_ = fadingOut_ = false;
             key_.clear();
+            // Hidden: free the card bitmap and hand back the pages GDI+ used to draw it.
+            if (dib_) DeleteObject(dib_);
+            dib_ = nullptr;
+            SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
             return;
         }
         Present((int)(255 * (1 - f)), (int)(slide_ * 0.5 * f));

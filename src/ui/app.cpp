@@ -128,8 +128,15 @@ bool IsBrowserWindow(HWND hwnd) {
 
 bool IsFullscreenAppInFront() {
     // A browser in full screen is usually a video, not a game: ignored unless enabled.
+    // Checked once per foreground window (this runs every second; OpenProcess is not free).
     HWND front = GetForegroundWindow();
-    if (front && !g->settings.gameModeBrowsers && IsBrowserWindow(front)) return false;
+    static HWND lastFront = nullptr;
+    static bool lastIsBrowser = false;
+    if (front != lastFront) {
+        lastFront = front;
+        lastIsBrowser = front && IsBrowserWindow(front);
+    }
+    if (front && !g->settings.gameModeBrowsers && lastIsBrowser) return false;
     QUERY_USER_NOTIFICATION_STATE st;
     bool queried = SUCCEEDED(SHQueryUserNotificationState(&st));
     if (queried && st == QUNS_RUNNING_D3D_FULL_SCREEN) return true;  // exclusive full screen

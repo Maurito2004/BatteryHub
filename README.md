@@ -82,7 +82,7 @@ porcentaje, el tiempo estimado hasta que se descargue, y un gráfico de las últ
 previsión. La estimación sale del historial que BatteryHub guarda en tu PC (últimos 7 días, en
 `HKCU\Software\BatteryHub\History`) y cuenta solo el tiempo que el dispositivo estuvo conectado.
 
-**Colores por dispositivo:** AULA en amarillo y negro, mouse en azul medianoche, joysticks en verde,
+**Colores por dispositivo:** AULA en amarillo medio oscuro, mouse en azul medianoche, joysticks en verde,
 auriculares en violeta y otros teclados en turquesa (el ícono de la barra y la tarjeta). Rojo sigue
 siendo batería baja y gris, en reposo.
 
@@ -238,6 +238,9 @@ HeadsetControl · PlayStation — driver `hid-playstation` de Linux.
 - Windows.Gaming.Input no se usa (XInput cubre los mandos Xbox sin WinRT).
 
 ## Versiones
+
+**1.4.1** (28/11/2026): en la tarjeta el ícono va solo, en el color del dispositivo (sin fondo); tonos
+más oscuros para AULA, mouse y joysticks; menos trabajo por segundo y memoria liberada al cerrar la tarjeta.
 
 **1.4.0** (28/11/2026): tarjeta al pasar el mouse (conexión, tiempo estimado, gráfico de 24 h con
 previsión) y un color propio para cada tipo de dispositivo.
