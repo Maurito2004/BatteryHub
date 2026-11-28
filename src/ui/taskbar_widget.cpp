@@ -24,10 +24,13 @@ int DpiOf(HWND hwnd) {
 }
 }  // namespace
 
-bool TaskbarWidget::Create(HINSTANCE inst, HWND owner, UINT menuMsg, UINT reorderMsg) {
+bool TaskbarWidget::Create(HINSTANCE inst, HWND owner, UINT menuMsg, UINT reorderMsg, UINT hoverMsg) {
     owner_ = owner;
     menuMsg_ = menuMsg;
     reorderMsg_ = reorderMsg;
+    hoverMsg_ = hoverMsg;
+    hoverIndex_ = -1;
+    tracking_ = cardShown_ = false;
     taskbar_ = FindWindowW(L"Shell_TrayWnd", nullptr);
     if (!taskbar_ || !FindWindowExW(taskbar_, nullptr, L"TrayNotifyWnd", nullptr)) return false;
 
@@ -52,10 +55,8 @@ bool TaskbarWidget::Create(HINSTANCE inst, HWND owner, UINT menuMsg, UINT reorde
     LONG style = GetWindowLongW(hwnd_, GWL_STYLE);
     SetWindowLongW(hwnd_, GWL_STYLE, (style & ~WS_POPUP) | WS_CHILD | WS_CLIPSIBLINGS);
 
-    tooltip_ = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX,
-                               CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, hwnd_, nullptr, inst,
-                               nullptr);
-    if (tooltip_) SendMessageW(tooltip_, TTM_SETMAXTIPWIDTH, 0, 400);  // enables multi-line tips
+    // No plain tooltips: the hover card (hoverMsg) replaces them.
+    tooltip_ = nullptr;
     dpi_ = DpiOf(taskbar_);
     return true;
 }
@@ -73,6 +74,53 @@ std::vector<std::wstring> TaskbarWidget::Order() const {
     return ids;
 }
 
+std::wstring TaskbarWidget::ItemId(int index) const {
+    if (index < 0 || index >= (int)items_.size()) return {};
+    return items_[index].id;
+}
+
+bool TaskbarWidget::ItemScreenRect(int index, RECT* out) const {
+    if (!hwnd_ || index < 0 || index >= (int)itemRight_.size()) return false;
+    RECT r = {index ? itemRight_[index - 1] : 0, 0, itemRight_[index], height_};
+    MapWindowPoints(hwnd_, nullptr, (POINT*)&r, 2);
+    *out = r;
+    return true;
+}
+
+// Mouse resting on an item (no button down): after the hover delay, ask the owner to
+// show the card; moving to another item while it is up switches it right away.
+void TaskbarWidget::OnHover(UINT msg, int x) {
+    if (msg == WM_MOUSELEAVE) {
+        tracking_ = false;
+        hoverIndex_ = -1;
+        if (cardShown_) PostMessageW(owner_, hoverMsg_, (WPARAM)-1, 0);
+        cardShown_ = false;
+        return;
+    }
+    if (msg == WM_MOUSEHOVER) {
+        tracking_ = false;  // TME_HOVER is one-shot; TME_LEAVE is re-armed below
+        if (hoverIndex_ >= 0 && pressIndex_ < 0) {
+            cardShown_ = true;
+            PostMessageW(owner_, hoverMsg_, (WPARAM)hoverIndex_, 0);
+        }
+    }
+    if (msg == WM_MOUSEMOVE) {
+        int idx = HitIndex(x);
+        if (idx != hoverIndex_) {
+            hoverIndex_ = idx;
+            if (cardShown_) PostMessageW(owner_, hoverMsg_, (WPARAM)idx, 0);
+            else tracking_ = false;  // restart the hover delay on the new item
+        }
+    }
+    if (!tracking_) {
+        TRACKMOUSEEVENT tme = {sizeof(tme)};
+        tme.dwFlags = TME_LEAVE | (cardShown_ ? 0 : TME_HOVER);
+        tme.hwndTrack = hwnd_;
+        tme.dwHoverTime = 350;
+        tracking_ = TrackMouseEvent(&tme) != FALSE;
+    }
+}
+
 int TaskbarWidget::HitIndex(int x) const {
     for (size_t i = 0; i < itemRight_.size(); ++i)
         if (x < itemRight_[i]) return (int)i;
@@ -82,6 +130,9 @@ int TaskbarWidget::HitIndex(int x) const {
 // Press-and-drag reorders the items live; a press released without moving is a click.
 void TaskbarWidget::OnMouse(UINT msg, int x) {
     if (msg == WM_LBUTTONDOWN) {
+        if (cardShown_) PostMessageW(owner_, hoverMsg_, (WPARAM)-1, 0);
+        cardShown_ = false;
+        tracking_ = false;  // re-arm the hover delay after the click
         pressIndex_ = HitIndex(x);
         pressX_ = x;
         dragging_ = false;
@@ -239,11 +290,24 @@ LRESULT CALLBACK TaskbarWidget::WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM l
     switch (msg) {
         case WM_MOUSEACTIVATE:
             return MA_NOACTIVATE;
-        case WM_LBUTTONDOWN:
         case WM_MOUSEMOVE:
+            if (self) {
+                if (self->pressIndex_ < 0) self->OnHover(msg, (short)LOWORD(lp));
+                else self->OnMouse(msg, (short)LOWORD(lp));
+            }
+            return 0;
+        case WM_MOUSEHOVER:
+        case WM_MOUSELEAVE:
+            if (self) self->OnHover(msg, (short)LOWORD(lp));
+            return 0;
+        case WM_LBUTTONDOWN:
         case WM_LBUTTONUP:
         case WM_CAPTURECHANGED:
             if (self) self->OnMouse(msg, (short)LOWORD(lp));
+            return 0;
+        case WM_RBUTTONDOWN:
+            if (self && self->cardShown_) PostMessageW(self->owner_, self->hoverMsg_, (WPARAM)-1, 0);
+            if (self) self->cardShown_ = false;
             return 0;
         case WM_RBUTTONUP:
             if (self) {

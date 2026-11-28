@@ -2,6 +2,7 @@
 
 #include <windows.h>
 
+#include "history.h"
 #include "log.h"
 #include "settings.h"
 
@@ -86,10 +87,12 @@ void DeviceManager::Apply(std::vector<BatteryReading> fresh) {
             devices_.push_back(t);
             seen.push_back(true);
             if (persist_ && r.online && r.percent >= 0) SaveLastKnown(r);
+            if (persist_) HistoryRecord(r);
             continue;
         }
 
         seen[i] = true;
+        if (persist_) HistoryRecord(r);  // ignores readings without a live percentage
         auto& t = devices_[i];
         t.present = true;
         if (r.percent >= 0 && r.online) {

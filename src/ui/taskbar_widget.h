@@ -24,8 +24,13 @@ struct WidgetItem {
 class TaskbarWidget {
 public:
     // menuMsg is posted to `owner` with (x, y) screen coords on a click; reorderMsg
-    // after the user dragged an item to a new place (read the result with Order()).
-    bool Create(HINSTANCE inst, HWND owner, UINT menuMsg, UINT reorderMsg);
+    // after the user dragged an item to a new place (read the result with Order());
+    // hoverMsg with wParam = item index when the mouse rests on an item, or -1 when
+    // it leaves (the owner shows / hides the hover card).
+    bool Create(HINSTANCE inst, HWND owner, UINT menuMsg, UINT reorderMsg, UINT hoverMsg);
+    std::wstring ItemId(int index) const;
+    bool ItemScreenRect(int index, RECT* out) const;
+    int Dpi() const { return dpi_; }
     std::vector<std::wstring> Order() const;
     void Destroy();
     bool Ok() const { return hwnd_ != nullptr; }
@@ -48,9 +53,13 @@ private:
     void RebuildTooltips();
     int HitIndex(int x) const;
     void OnMouse(UINT msg, int x);
+    void OnHover(UINT msg, int x);
 
     HWND hwnd_ = nullptr, taskbar_ = nullptr, tooltip_ = nullptr, owner_ = nullptr;
-    UINT menuMsg_ = 0, reorderMsg_ = 0;
+    UINT menuMsg_ = 0, reorderMsg_ = 0, hoverMsg_ = 0;
+    int hoverIndex_ = -1;          // item under the mouse (-1 = none)
+    bool tracking_ = false;        // TrackMouseEvent armed
+    bool cardShown_ = false;       // hover card is up: follow the mouse without delay
     int pressIndex_ = -1, pressX_ = 0;  // drag state
     bool dragging_ = false;
     std::vector<WidgetItem> items_;

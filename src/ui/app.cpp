@@ -16,7 +16,10 @@
 #include "../core/log.h"
 #include "../core/settings.h"
 #include "../core/updater.h"
+#include "../core/history.h"
+#include "flyout.h"
 #include "icon_renderer.h"
+#include "palette.h"
 #include "settings_window.h"
 #include "taskbar_widget.h"
 #include "tray.h"
@@ -32,6 +35,7 @@ constexpr UINT WM_APP_WIDGET_MENU = WM_APP + 4;  // click on the taskbar widget 
 constexpr UINT WM_APP_REORDER = WM_APP + 5;      // user dragged a widget item to a new place
 constexpr UINT WM_APP_UPDATE_CHECKED = WM_APP + 6;  // lParam: UpdateInfo*, wParam: 1 = asked by the user
 constexpr UINT WM_APP_UPDATE_DONE = WM_APP + 7;     // wParam: success, lParam: std::wstring* error
+constexpr UINT WM_APP_HOVER = WM_APP + 8;           // widget: wParam = item index, or -1 = mouse left
 
 constexpr UINT_PTR TIMER_POLL = 1;
 constexpr UINT_PTR TIMER_DEBOUNCE = 2;
@@ -60,6 +64,9 @@ struct AppState {
     DeviceManager devices;
     Tray tray;
     TaskbarWidget widget;
+    Flyout flyout;                      // hover card
+    RECT flyoutAnchor = {};
+    int flyoutDpi = 96;
     HANDLE worker = nullptr;
     bool polling = false;
     bool pollAgain = false;
@@ -181,6 +188,9 @@ void UpdateTray() {
                       it.spec.charge != Charge::Charging;
         it.spec.light = light;
         it.spec.size = size;
+        const Accent acc = AccentFor(d.r.id, d.r.name, d.r.kind);
+        it.spec.accent = acc.main;
+        it.spec.accentLight = acc.onLight;
         std::wstring pct = d.r.percent >= 0 ? Fmt(L"%d%%", d.r.percent) : std::wstring(L"--");
         it.tip = DisplayName(d.r) + L"\n" + pct + L" · " + ConnName(d.r.conn);
         if (d.r.online && d.r.charge != Charge::Unknown && d.r.charge != Charge::Discharging)
@@ -220,7 +230,7 @@ void UpdateTray() {
     // Inline taskbar display unless the user chose tray icons or the taskbar
     // layout does not allow it (vertical taskbar, unknown shell) -> tray fallback.
     if (!g->settings.trayIcons) {
-        if (!g->widget.Ok()) g->widget.Create(g->inst, g->hwnd, WM_APP_WIDGET_MENU, WM_APP_REORDER);
+        if (!g->widget.Ok()) g->widget.Create(g->inst, g->hwnd, WM_APP_WIDGET_MENU, WM_APP_REORDER, WM_APP_HOVER);
         if (g->widget.Ok()) {
             g->widget.SetAnchorLeft(g->settings.widgetLeft);
             std::vector<WidgetItem> w;
@@ -236,6 +246,74 @@ void UpdateTray() {
         g->widget.Destroy();
     }
     g->tray.Sync(items);
+}
+
+std::wstring ConnectionLabel(const BatteryReading& r) {
+    switch (r.conn) {
+        case Connection::Bluetooth:  return L"Bluetooth";
+        case Connection::Wireless24:
+            return r.id.rfind(L"logi:", 0) == 0 ? L"Receptor Logitech · 2.4 GHz" : L"Receptor 2.4 GHz";
+        case Connection::Wireless:   return L"Inalámbrico";
+        case Connection::Cable:      return L"Cable USB";
+        default:                     return KindName(r.kind);
+    }
+}
+
+// Hover card for a device id ("__none__" = nothing detected). false = unknown id.
+bool BuildFlyout(const std::wstring& id, FlyoutData* out) {
+    FlyoutData f;
+    f.key = id;
+    f.light = IsTaskbarLight();
+    f.lowThreshold = g->settings.lowThreshold;
+    if (id == L"__none__") {
+        f.simple = true;
+        f.title = L"BatteryHub";
+        f.subtitle = L"No se detectaron dispositivos con batería";
+        *out = f;
+        return true;
+    }
+    for (const auto& d : g->devices.Devices()) {
+        if (d.r.id != id) continue;
+        f.title = DisplayName(d.r);
+        f.subtitle = ConnectionLabel(d.r);
+        if (d.r.online && d.r.percent < 0) f.subtitle += L" · no informa su batería";
+        f.kind = d.r.kind;
+        f.percent = d.r.percent;
+        f.charging = d.r.online && d.r.charge == Charge::Charging;
+        f.full = d.r.online && d.r.charge == Charge::Full;
+        f.stale = d.stale;
+        f.low = d.r.percent >= 0 && d.r.percent <= g->settings.lowThreshold && !f.charging && !f.full;
+        f.accent = AccentFor(d.r.id, d.r.name, d.r.kind);
+        f.hist = HistoryGet(d.r.id);
+        f.est = EstimateRemaining(f.hist, d.r.percent, f.charging || f.full);
+        *out = f;
+        return true;
+    }
+    return false;
+}
+
+void ShowFlyout(const std::wstring& id, const RECT& anchor, int dpi) {
+    FlyoutData f;
+    if (id.empty() || g->gaming || !BuildFlyout(id, &f)) {
+        g->flyout.Hide();
+        return;
+    }
+    g->flyoutAnchor = anchor;
+    g->flyoutDpi = dpi;
+    g->flyout.Show(g->inst, f, anchor, dpi);
+}
+
+// New data while the card is up: redraw it in place.
+void RefreshFlyout() {
+    if (!g->flyout.Visible() || g->flyout.Key().empty()) return;
+    ShowFlyout(g->flyout.Key(), g->flyoutAnchor, g->flyoutDpi);
+}
+
+int SystemDpi() {
+    HDC dc = GetDC(nullptr);
+    int dpi = GetDeviceCaps(dc, LOGPIXELSX);
+    ReleaseDC(nullptr, dc);
+    return dpi;
 }
 
 DWORD WINAPI PollThread(void*) {
@@ -507,6 +585,7 @@ constexpr const wchar_t* kGlyphCheck = L"\uE73E";
 constexpr const wchar_t* kGlyphSync = L"\uE895";
 
 void ShowMenu(POINT pt) {
+    g->flyout.Hide();
     const bool dark = MenuIsDark();
     ApplyMenuTheme(dark);
     MenuBuilder mb(dark);
@@ -650,6 +729,17 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
 
+        case WM_APP_HOVER: {
+            int idx = (int)(INT_PTR)wp;
+            RECT r;
+            if (idx < 0 || !g->widget.Ok() || !g->widget.ItemScreenRect(idx, &r)) {
+                g->flyout.Hide();
+                return 0;
+            }
+            ShowFlyout(g->widget.ItemId(idx), r, g->widget.Dpi());
+            return 0;
+        }
+
         case WM_APP_WIDGET_MENU: {
             POINT pt = {(int)(INT_PTR)wp, (int)(INT_PTR)lp};
             ShowMenu(pt);
@@ -658,6 +748,18 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
         case WM_APP_TRAY:
             switch (LOWORD(lp)) {
+                case NIN_POPUPOPEN: {  // hover on a tray icon (NOTIFYICON_VERSION_4, no NIF_SHOWTIP)
+                    RECT r;
+                    if (!g->tray.IconRect(HIWORD(lp), &r)) {
+                        POINT pt = {GET_X_LPARAM(wp), GET_Y_LPARAM(wp)};
+                        r = {pt.x - 8, pt.y - 8, pt.x + 8, pt.y + 8};
+                    }
+                    ShowFlyout(g->tray.IdForUid(HIWORD(lp)), r, SystemDpi());
+                    return 0;
+                }
+                case NIN_POPUPCLOSE:
+                    g->flyout.Hide();
+                    return 0;
                 case WM_CONTEXTMENU:
                 case NIN_SELECT:
                 case NIN_KEYSELECT: {
@@ -674,6 +776,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             g->devices.Apply(std::move(*res));
             UpdateTray();
             RefreshSettingsWindow();
+            RefreshFlyout();
             // Give back the pages touched by the poll (HID/SetupAPI buffers).
             SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1);
             if (g->pollAgain) {
@@ -702,6 +805,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     g->gaming = full;
                     if (full) {
                         KillTimer(hwnd, TIMER_POLL);
+                        g->flyout.Hide();
                         g->widget.Hide();
                         g->tray.RemoveAll();
                     } else {
@@ -754,6 +858,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             KillTimer(hwnd, TIMER_WIDGET);
             KillTimer(hwnd, TIMER_UPDATE);
             for (auto n : g->notifications) UnregisterDeviceNotification(n);
+            g->flyout.Destroy();
             g->widget.Destroy();
             g->tray.RemoveAll();
             PostQuitMessage(0);

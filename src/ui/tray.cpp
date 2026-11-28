@@ -13,7 +13,7 @@ bool Tray::Add(Entry& e) {
     NOTIFYICONDATAW nid = {sizeof(nid)};
     nid.hWnd = hwnd_;
     nid.uID = e.uid;
-    nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE | NIF_SHOWTIP;
+    nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;  // no NIF_SHOWTIP: hover sends NIN_POPUPOPEN -> card
     nid.uCallbackMessage = msg_;
     nid.hIcon = e.icon;
     FillTip(nid, e.tip);
@@ -27,7 +27,7 @@ void Tray::Modify(Entry& e) {
     NOTIFYICONDATAW nid = {sizeof(nid)};
     nid.hWnd = hwnd_;
     nid.uID = e.uid;
-    nid.uFlags = NIF_ICON | NIF_TIP | NIF_SHOWTIP;
+    nid.uFlags = NIF_ICON | NIF_TIP;
     nid.hIcon = e.icon;
     FillTip(nid, e.tip);
     if (!Shell_NotifyIconW(NIM_MODIFY, &nid)) Add(e);  // icon lost (Explorer restarted)
@@ -99,6 +99,13 @@ void Tray::ReAddAll() {
 void Tray::RemoveAll() {
     for (auto& e : entries_) Remove(e);
     entries_.clear();
+}
+
+bool Tray::IconRect(UINT uid, RECT* out) const {
+    NOTIFYICONIDENTIFIER nii = {sizeof(nii)};
+    nii.hWnd = hwnd_;
+    nii.uID = uid;
+    return SUCCEEDED(Shell_NotifyIconGetRect(&nii, out));
 }
 
 std::wstring Tray::IdForUid(UINT uid) const {

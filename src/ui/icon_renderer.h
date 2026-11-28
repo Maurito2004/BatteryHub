@@ -19,10 +19,12 @@ struct IconSpec {
     int size = 16;             // pixels (small icon metric at the taskbar DPI)
     int badge = 0;             // 1, 2, 3... next to the glyph when several controllers are shown
     bool highlight = false;    // taskbar strip: item being dragged
+    COLORREF accent = CLR_INVALID;  // device colour for the glyph (dark taskbar)
+    COLORREF accentLight = CLR_INVALID;  // same, for a light taskbar
 
     bool operator==(const IconSpec& o) const {
         return kind == o.kind && percent == o.percent && charge == o.charge && stale == o.stale && badge == o.badge &&
-               highlight == o.highlight &&
+               highlight == o.highlight && accent == o.accent && accentLight == o.accentLight &&
                low == o.low && light == o.light && placeholder == o.placeholder && size == o.size;
     }
     bool operator!=(const IconSpec& o) const { return !(*this == o); }

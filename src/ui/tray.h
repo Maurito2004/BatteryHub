@@ -28,6 +28,7 @@ public:
 
     // id of the icon that sent a callback (uID -> device id)
     std::wstring IdForUid(UINT uid) const;
+    bool IconRect(UINT uid, RECT* out) const;  // screen rect of an icon (hover card anchor)
 
 private:
     struct Entry {

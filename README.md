@@ -62,6 +62,7 @@ carga en tiempo de ejecución (`xinput1_4.dll`), así que el exe arranca aunque 
 | `BatteryHub.exe --dump` | Lista todas las colecciones HID (VID, PID, UsagePage, Usage, interfaz, tamaños de reporte), dispositivos Bluetooth/BLE y slots XInput, con el porcentaje leído o el error |
 | `BatteryHub.exe --dump > dump.txt` | Igual, guardado en UTF-8 |
 | `BatteryHub.exe --preview out.png` | (desarrollo) renderiza todos los estados de ícono |
+| `BatteryHub.exe --preview-card out.png` | (desarrollo) renderiza tarjetas de ejemplo (oscuras y claras) con historial sintético |
 | `BatteryHub.exe --probe VID PID PAGE [bytes hex]` | (desarrollo) abre esa colección HID, opcionalmente escribe un reporte de salida y muestra todo lo que llega durante 2 s. Ej.: `--probe 3537 10A9 FFF0 0F 0B` |
 
 El ejecutable listo para usar está en [Releases](https://github.com/Maurito2004/BatteryHub/releases/latest)
@@ -74,6 +75,16 @@ Windows y publica el Release con el `.exe` y un `.zip` portable.
 
 **Reordenar:** mantené apretado un dispositivo del widget y arrastralo a otro lugar; el orden se
 guarda (`HKCU\Software\BatteryHub\Order`) y también se usa en el menú y en el modo tray.
+
+**Tarjeta al pasar el mouse:** dejá el mouse quieto sobre un dispositivo (en la barra o en los íconos de la
+bandeja) y aparece una ficha con el nombre, cómo está conectado (Bluetooth, receptor 2.4 GHz, cable), el
+porcentaje, el tiempo estimado hasta que se descargue, y un gráfico de las últimas 24 horas con la
+previsión. La estimación sale del historial que BatteryHub guarda en tu PC (últimos 7 días, en
+`HKCU\Software\BatteryHub\History`) y cuenta solo el tiempo que el dispositivo estuvo conectado.
+
+**Colores por dispositivo:** AULA en amarillo y negro, mouse en azul medianoche, joysticks en verde,
+auriculares en violeta y otros teclados en turquesa (el ícono de la barra y la tarjeta). Rojo sigue
+siendo batería baja y gris, en reposo.
 
 **Menú oscuro / claro:** *Configuración → Tema del menú* (igual que Windows, oscuro o claro), con íconos
 de Segoe Fluent en cada opción.
@@ -122,6 +133,7 @@ src/
     device.h/.cpp             BatteryReading: id, nombre, tipo, conexión, %, carga, online
     provider.h                interfaz Provider::Poll()
     device_manager.*          junta providers, deduplica por id, conserva el último % conocido
+    history.*                 historial de 7 días por dispositivo y estimación del tiempo restante
     hid_util.*                enumeración HID (SetupAPI + hid.dll), E/S overlapped con timeout
     settings.*                registro HKCU, autoarranque, tema de la barra
     log.*                     salida de consola para --dump (app GUI adjunta a la consola padre)
@@ -227,6 +239,9 @@ HeadsetControl · PlayStation — driver `hid-playstation` de Linux.
 
 ## Versiones
 
+**1.4.0** (28/11/2026): tarjeta al pasar el mouse (conexión, tiempo estimado, gráfico de 24 h con
+previsión) y un color propio para cada tipo de dispositivo.
+
 **1.3.1** (26/11/2026): interruptor para apagar la búsqueda automática de actualizaciones y
 política de firma y privacidad ([Code signing policy](#code-signing-policy)).
 
@@ -291,7 +306,9 @@ sees your IP address, as with any website.
 
 BatteryHub needs no administrator rights and installs no services or drivers. It changes only these things:
 
-- `HKEY_CURRENT_USER\Software\BatteryHub`: settings, device names you chose and last known levels.
+- `HKEY_CURRENT_USER\Software\BatteryHub`: settings, device names you chose, last known levels and a
+  7-day battery history per device (`History`, used for the hover card's chart and estimate; it never
+  leaves your computer).
 - The value `BatteryHub` under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`,
   **only if you turn on** *Iniciar con Windows*. Turning it off removes it.
 - When you accept an update, it replaces its own `BatteryHub.exe` with the new version from GitHub

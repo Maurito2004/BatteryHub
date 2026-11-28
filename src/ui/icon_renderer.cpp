@@ -89,6 +89,12 @@ HICON RenderTrayIcon(const IconSpec& s) {
     if (s.low && !s.stale) ink = s.light ? Color(255, 196, 43, 28) : Color(255, 255, 92, 80);
     if (s.stale) ink = s.light ? Color(a, 130, 130, 130) : Color(a, 200, 200, 200);
     SolidBrush brush(ink);
+    Color glyphColor = ink;
+    {
+        COLORREF c = s.light ? s.accentLight : s.accent;
+        if (!s.stale && !s.low && !s.placeholder && c != CLR_INVALID) glyphColor = Color(255, GetRValue(c), GetGValue(c), GetBValue(c));
+    }
+    SolidBrush glyphBrush(glyphColor);
 
     const bool charging = s.charge == Charge::Charging || s.charge == Charge::Full;  // bolt = on power
     const REAL topH = S * 0.47f;
@@ -97,12 +103,12 @@ HICON RenderTrayIcon(const IconSpec& s) {
     if (g_iconFamily) {
         Font glyph(g_iconFamily.get(), topH * 0.98f, FontStyleRegular, UnitPixel);
         if (charging) {
-            DrawFitted(g, GlyphFor(s.kind, s.placeholder), glyph, brush, RectF(0, 0, S * 0.62f, topH));
+            DrawFitted(g, GlyphFor(s.kind, s.placeholder), glyph, glyphBrush, RectF(0, 0, S * 0.62f, topH));
             Font bolt(g_iconFamily.get(), topH * 0.9f, FontStyleRegular, UnitPixel);
             SolidBrush boltBrush(s.stale ? ink : (s.light ? Color(255, 16, 124, 16) : Color(255, 108, 203, 95)));
             DrawFitted(g, L"\uE945", bolt, boltBrush, RectF(S * 0.56f, 0, S * 0.44f, topH));
         } else {
-            DrawFitted(g, GlyphFor(s.kind, s.placeholder), glyph, brush, RectF(0, 0, (REAL)S, topH));
+            DrawFitted(g, GlyphFor(s.kind, s.placeholder), glyph, glyphBrush, RectF(0, 0, (REAL)S, topH));
         }
     }
 
@@ -155,6 +161,13 @@ Color InkFor(const IconSpec& s) {
     if (s.stale) return s.light ? Color(140, 110, 110, 110) : Color(115, 170, 170, 170);
     if (s.low) return s.light ? Color(255, 196, 43, 28) : Color(255, 255, 92, 80);
     return s.light ? Color(255, 0, 0, 0) : Color(255, 255, 255, 255);
+}
+
+// The glyph wears the device colour unless the item is dimmed or low (red wins).
+Color GlyphInkFor(const IconSpec& s) {
+    COLORREF c = s.light ? s.accentLight : s.accent;
+    if (s.stale || s.low || s.placeholder || c == CLR_INVALID) return InkFor(s);
+    return Color(255, GetRValue(c), GetGValue(c), GetBValue(c));
 }
 
 HBITMAP ToPremultipliedDib(Bitmap& bmp, int w, int h) {
@@ -253,9 +266,10 @@ HBITMAP RenderTaskbarStrip(const std::vector<IconSpec>& items, int height, int d
         }
         if (glyph) {
             RectF gb;
+            SolidBrush glyphInk(GlyphInkFor(s));
             g.MeasureString(GlyphFor(s.kind, s.placeholder), -1, glyph.get(), PointF(0, 0), &fmt, &gb);
             g.DrawString(GlyphFor(s.kind, s.placeholder), -1, glyph.get(),
-                         PointF(gx + (glyphPx - gb.Width) / 2, (height - gb.Height) / 2), &fmt, &ink);
+                         PointF(gx + (glyphPx - gb.Width) / 2, (height - gb.Height) / 2), &fmt, &glyphInk);
             if ((s.charge == Charge::Charging || s.charge == Charge::Full) && !s.stale) {  // on power
                 SolidBrush green(s.light ? Color(255, 16, 124, 16) : Color(255, 108, 203, 95));
                 RectF bb;

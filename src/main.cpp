@@ -12,6 +12,7 @@
 #include "core/provider.h"
 #include "core/updater.h"
 #include "ui/app.h"
+#include "ui/flyout.h"
 #include "ui/icon_renderer.h"
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
@@ -21,6 +22,13 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     for (int i = 1; argv && i < argc; ++i) {
         if (!lstrcmpiW(argv[i], L"--after-update")) afterUpdate = true;
         if (!lstrcmpiW(argv[i], L"--update")) update = true;
+        if (!lstrcmpiW(argv[i], L"--preview-card") && i + 1 < argc) {  // dev aid: render sample hover cards
+            bh::IconRendererInit();
+            bool ok = bh::RenderFlyoutPreviewPng(argv[i + 1]);
+            bh::IconRendererShutdown();
+            LocalFree(argv);
+            return ok ? 0 : 1;
+        }
         if (!lstrcmpiW(argv[i], L"--preview") && i + 1 < argc) {  // dev aid: render sample icons
             bh::IconRendererInit();
             bool ok = bh::RenderPreviewPng(argv[i + 1]);

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(BatteryHub VERSION 1.3.1 LANGUAGES CXX RC)
+project(BatteryHub VERSION 1.4.0 LANGUAGES CXX RC)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,6 +15,7 @@ add_executable(BatteryHub WIN32
   src/core/hid_util.cpp
   src/core/device_manager.cpp
   src/core/updater.cpp
+  src/core/history.cpp
   src/providers/bluetooth_pnp_provider.cpp
   src/providers/ble_gatt_provider.cpp
   src/providers/xinput_provider.cpp
@@ -29,6 +30,7 @@ add_executable(BatteryHub WIN32
   src/ui/icon_renderer.cpp
   src/ui/tray.cpp
   src/ui/taskbar_widget.cpp
+  src/ui/flyout.cpp
   src/ui/settings_window.cpp
   src/ui/app.cpp
   assets/app.rc
