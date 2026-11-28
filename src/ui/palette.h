@@ -36,6 +36,14 @@ inline Accent AccentFor(const std::wstring& id, const std::wstring& name, Device
         a.name = L"Amarillo AULA";
         return a;
     }
+    // PlayStation pads: white, so they never look like the green Xbox / GameSir ones.
+    if (id.rfind(L"ps:", 0) == 0 || ContainsNoCase(name, L"dualsense") || ContainsNoCase(name, L"dualshock")) {
+        a.main = RGB(240, 241, 245);
+        a.deep = RGB(120, 124, 134);
+        a.onLight = RGB(64, 68, 78);  // white would vanish on a light taskbar / card
+        a.name = L"Blanco";
+        return a;
+    }
     switch (kind) {
         case DeviceKind::Mouse:
             a.main = RGB(72, 104, 224);   // azul medianoche, still readable on a dark taskbar

@@ -876,6 +876,21 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 
 }  // namespace
 
+// Installed with the setup: the uninstall entry shows a version. After a self-update
+// (which only swaps the exe) keep it in step. Nothing happens for the portable exe.
+static void SyncInstalledVersion() {
+    const wchar_t* key =
+        L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{0A98EC14-3920-4B90-A5C2-0228639441ED}_is1";
+    HKEY k;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, key, 0, KEY_QUERY_VALUE | KEY_SET_VALUE, &k) != ERROR_SUCCESS) return;
+    wchar_t cur[64] = {};
+    DWORD size = sizeof(cur);
+    std::wstring ver = BH_VERSION_WSTR;
+    if (RegGetValueW(k, nullptr, L"DisplayVersion", RRF_RT_REG_SZ, nullptr, cur, &size) != ERROR_SUCCESS || ver != cur)
+        RegSetValueExW(k, L"DisplayVersion", 0, REG_SZ, (const BYTE*)ver.c_str(), (DWORD)((ver.size() + 1) * sizeof(wchar_t)));
+    RegCloseKey(k);
+}
+
 int RunTrayApp(HINSTANCE inst, bool afterUpdate) {
     HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\BatteryHub.SingleInstance");
     if (GetLastError() == ERROR_ALREADY_EXISTS && afterUpdate && mutex) {
@@ -918,6 +933,7 @@ int RunTrayApp(HINSTANCE inst, bool afterUpdate) {
     SetTimer(g->hwnd, TIMER_WIDGET, 1000, nullptr);
     SetTimer(g->hwnd, TIMER_UPDATE, 30 * 1000, nullptr);  // first check shortly after start
     DeleteOldBinary();                                     // leftover of a previous update
+    SyncInstalledVersion();                                // keep Windows' Apps list right after a self-update
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {

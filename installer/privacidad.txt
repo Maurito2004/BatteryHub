@@ -1,0 +1,17 @@
+﻿BatteryHub no tiene telemetría, estadísticas ni cuentas. Los nombres y niveles de batería de tus dispositivos nunca salen de tu computadora.
+
+Conexiones a internet (las únicas):
+
+  * GitHub API (api.github.com): 30 segundos después de arrancar y una vez por día busca si hay una versión nueva. Envía solo la versión de BatteryHub. Se puede apagar en Configuración -> General -> "Buscar actualizaciones automáticamente".
+  * GitHub Releases (github.com): solo cuando tocás "Actualizar", para bajar la versión nueva.
+
+Qué cambia en tu sistema:
+
+  * Se instala en %LOCALAPPDATA%\Programs\BatteryHub, sin permisos de administrador.
+  * Guarda su configuración y el historial de batería (últimos 7 días) en HKEY_CURRENT_USER\Software\BatteryHub.
+  * "Iniciar con Windows" agrega el valor BatteryHub en HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run.
+  * Para leer la batería solo hace consultas de lectura a tus dispositivos; nunca cambia su configuración.
+
+Para desinstalar: Configuración de Windows -> Aplicaciones -> BatteryHub -> Desinstalar.
+
+Política completa: https://github.com/Maurito2004/BatteryHub#code-signing-policy

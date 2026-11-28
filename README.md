@@ -5,9 +5,16 @@ tareas de Windows, sin G Hub, Synapse, iCUE ni SteelSeries GG.
 
 ## ⬇️ Descargar
 
-**[Última versión → BatteryHub.exe](https://github.com/Maurito2004/BatteryHub/releases/latest)** (sección
-*Releases* a la derecha del repo). Un solo archivo: descargalo, ejecutalo y activá *Configuración… →
-General → Iniciar con Windows*. No necesita instalación ni permisos de administrador.
+**[Última versión → BatteryHub-Setup-X.Y.Z.exe](https://github.com/Maurito2004/BatteryHub/releases/latest)**
+(sección *Releases* a la derecha del repo): abrilo y tocá *Siguiente* hasta *Finalizar*. Se instala solo para
+tu usuario, sin permisos de administrador, en `%LOCALAPPDATA%\Programs\BatteryHub`, con acceso en el menú
+Inicio e inicio con Windows (lo podés destildar). Se desinstala desde *Configuración de Windows → Aplicaciones*.
+
+¿Preferís sin instalar? En la misma página está **BatteryHub.exe** (portable): descargalo, ejecutalo y
+activá *Configuración… → General → Iniciar con Windows*.
+
+Como el instalador todavía no está firmado, Windows puede mostrar **"Windows protegió su PC"**: tocá
+**Más información → Ejecutar de todas formas**.
 Desde la 1.2.0 se **actualiza sola**: abajo de todo del menú aparece *"Actualizar a la versión X"* cuando
 hay una nueva (o *"App actualizada"* si ya tenés la última).
 
@@ -239,6 +246,9 @@ HeadsetControl · PlayStation — driver `hid-playstation` de Linux.
 
 ## Versiones
 
+**1.5.0** (28/11/2026): instalador propio (`BatteryHub-Setup-1.5.0.exe`, siguiente → siguiente, sin
+admin) y DualSense / DualShock en blanco.
+
 **1.4.1** (28/11/2026): en la tarjeta el ícono va solo, en el color del dispositivo (sin fondo); tonos
 más oscuros para AULA, mouse y joysticks; menos trabajo por segundo y memoria liberada al cerrar la tarjeta.
 
@@ -309,6 +319,10 @@ sees your IP address, as with any website.
 
 BatteryHub needs no administrator rights and installs no services or drivers. It changes only these things:
 
+- With the installer: the program in `%LOCALAPPDATA%\Programs\BatteryHub`, a Start menu shortcut
+  (and a desktop one if you tick it) and its entry in *Settings → Apps* under
+  `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall`. The installer shows this privacy
+  summary before installing.
 - `HKEY_CURRENT_USER\Software\BatteryHub`: settings, device names you chose, last known levels and a
   7-day battery history per device (`History`, used for the hover card's chart and estimate; it never
   leaves your computer).
@@ -320,6 +334,12 @@ BatteryHub needs no administrator rights and installs no services or drivers. It
   changes their settings.
 
 ### Uninstall
+
+**Installed with the setup:** *Windows Settings → Apps → Installed apps → BatteryHub → Uninstall*. It closes
+BatteryHub, removes the program, its shortcuts and the *Iniciar con Windows* entry, and asks whether to
+delete your settings too.
+
+**Portable exe:**
 
 1. *Configuración… → General* → turn off *Iniciar con Windows*, then close BatteryHub from its menu.
 2. Delete `BatteryHub.exe`.
