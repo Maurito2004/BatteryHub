@@ -6,6 +6,6 @@
 #define IDC_ALIAS 1002
 #define IDC_HINT 1003
 
-#define BH_VERSION_STR "1.5.1"
-#define BH_VERSION_WSTR L"1.5.1"
-#define BH_VERSION_NUM 1, 5, 1, 0
+#define BH_VERSION_STR "1.5.2"
+#define BH_VERSION_WSTR L"1.5.2"
+#define BH_VERSION_NUM 1, 5, 2, 0

@@ -25,7 +25,7 @@ hay una nueva (o *"App actualizada"* si ya tenés la última).
 
 - **Ventana de Configuración** (clic en la barra → *Configuración…*): tus dispositivos con su barra de carga,
   renombrar y ordenar, dónde se muestran, tema, intervalo, umbral de batería baja con un deslizador,
-  modo juego, inicio con Windows y actualizaciones. Se dibuja con Direct2D y solo existe mientras está abierta.
+  modo juego, inicio con Windows y actualizaciones. Se dibuja con Direct2D por software (abre al instante, ~20 MB) y solo existe mientras está abierta.
 - **C++17 + Win32 + GDI+**, sin runtime, sin servicio, sin admin. Un solo `.exe` portable (~330 KB).
 - ~3 MB de memoria privada en reposo.
 - **En la barra de tareas** (por defecto): `[ícono] XX%` por dispositivo, al lado izquierdo del reloj,
@@ -246,6 +246,9 @@ HeadsetControl · PlayStation — driver `hid-playstation` de Linux.
 - Windows.Gaming.Input no se usa (XInput cubre los mandos Xbox sin WinRT).
 
 ## Versiones
+
+**1.5.2** (02/12/2026): Configuración abre al instante (dibujo por software: ~30 ms en vez de 1-4 s en
+blanco) y usa ~20 MB mientras está abierta en lugar de ~60 MB.
 
 **1.5.1** (02/12/2026): el tiempo estimado ya sale para los mouse ATK (usa el voltaje y no se reinicia por
 rebotes de 1 %), el ATK por cable es el mismo dispositivo (cargando) y los mouse genéricos con receptor
