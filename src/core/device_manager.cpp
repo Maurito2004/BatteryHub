@@ -2,6 +2,8 @@
 
 #include <windows.h>
 
+#include <algorithm>
+
 #include "history.h"
 #include "log.h"
 #include "settings.h"
@@ -67,7 +69,51 @@ std::vector<BatteryReading> DeviceManager::PollAll() {
     return all;
 }
 
+// A Compx mouse (ATK, VXE...) plugged in with its cable enumerates as a second USB
+// device with another PID, reporting "charging". It is the same mouse: fold that
+// reading into the receiver's device (same vendor) instead of showing a new one.
+void DeviceManager::MergeWiredTwins(std::vector<BatteryReading>& fresh) {
+    for (size_t i = 0; i < fresh.size(); ++i) {
+        BatteryReading& w = fresh[i];
+        if (w.id.rfind(L"compx:", 0) != 0 || w.id.size() < 11) continue;
+        const bool knownWired = std::find(wired_.begin(), wired_.end(), w.id) != wired_.end();
+        if (!knownWired && !(w.online && w.charge == Charge::Charging)) continue;
+        const std::wstring vendor = w.id.substr(0, 11);  // "compx:373b:"
+        std::wstring twin;
+        for (const auto& o : fresh)
+            if (o.id != w.id && o.id.rfind(vendor, 0) == 0 &&
+                std::find(wired_.begin(), wired_.end(), o.id) == wired_.end()) {
+                twin = o.id;
+                break;
+            }
+        if (twin.empty())
+            for (const auto& d : devices_)
+                if (d.r.id != w.id && d.r.id.rfind(vendor, 0) == 0 &&
+                    std::find(wired_.begin(), wired_.end(), d.r.id) == wired_.end()) {
+                    twin = d.r.id;
+                    break;
+                }
+        if (twin.empty()) continue;  // first time we ever see this mouse: nothing to fold into
+        if (!knownWired) {
+            wired_.push_back(w.id);
+            if (persist_) ForgetLastKnown(w.id);  // no ghost entry for the cable PID
+        }
+        BatteryReading merged = w;
+        merged.id = twin;
+        merged.conn = Connection::Cable;
+        for (size_t j = 0; j < fresh.size(); ++j)
+            if (fresh[j].id == twin) {
+                if (!fresh[j].name.empty()) merged.name = fresh[j].name;
+                fresh.erase(fresh.begin() + j);
+                if (j < i) --i;
+                break;
+            }
+        fresh[i] = merged;
+    }
+}
+
 void DeviceManager::Apply(std::vector<BatteryReading> fresh) {
+    MergeWiredTwins(fresh);
     const auto now = GetTickCount64();
     std::vector<bool> seen(devices_.size(), false);
 

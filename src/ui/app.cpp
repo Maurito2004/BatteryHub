@@ -292,7 +292,8 @@ bool BuildFlyout(const std::wstring& id, FlyoutData* out) {
         f.low = d.r.percent >= 0 && d.r.percent <= g->settings.lowThreshold && !f.charging && !f.full;
         f.accent = AccentFor(d.r.id, d.r.name, d.r.kind);
         f.hist = HistoryGet(d.r.id);
-        f.est = EstimateRemaining(f.hist, d.r.percent, f.charging || f.full);
+        f.noBattery = d.r.online && d.r.percent < 0 && !f.charging;
+        f.est = EstimateRemaining(f.hist, DeviceManager::HistoryLevel(d.r), f.charging || f.full);
         *out = f;
         return true;
     }

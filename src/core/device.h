@@ -17,6 +17,7 @@ struct BatteryReading {
     Connection conn = Connection::Unknown;
     Charge charge = Charge::Unknown;
     int percent = -1;     // 0..100, -1 = unknown
+    int precise = -1;     // finer level from the voltage (history / estimate only), -1 = none
     bool online = true;   // false = known device, but asleep/disconnected
 };
 

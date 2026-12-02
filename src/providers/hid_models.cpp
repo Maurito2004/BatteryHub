@@ -67,6 +67,10 @@ const HidModel kHidModels[] = {
     // ATK 8K receivers with a Nordic nRF54 MCU (A9 Pro Max, Zero...)
     {0x373B, 0, 0xFF05, 0x0001, -1, K::Mouse, C::Wireless24, L"ATK 8K", ReadNordic54Mouse, false},
 
+    // ---- Generic 2.4 GHz mice on YICHIP receivers: no public battery protocol, shown as
+    //      present without a level ("--") so they are not silently missing ----
+    {0x3151, 0x3020, 0xFF00, 0x000E, -1, K::Mouse, C::Wireless24, L"Mouse genérico 2.4 GHz", ReadPresenceOnly, true},
+
     // ---- AULA keyboards (Compx dongle VID 0x3554, 20-byte reports on 0xFF02) ----
     {0x3554, 0xFA09, 0xFF02, 0x0002, -1, K::Keyboard, C::Wireless24, L"AULA F75", ReadAulaKeyboard, true},
     {0x3554, 0xFA08, 0xFF02, 0x0002, -1, K::Keyboard, C::Wireless24, L"AULA F68", ReadAulaKeyboard, false},
@@ -98,6 +102,15 @@ BatteryReading BaseReading(const HidDevice& dev, const HidModel& m, const wchar_
     r.kind = m.kind != DeviceKind::Unknown ? m.kind : GuessKindFromName(r.name);
     r.conn = m.conn != Connection::Unknown ? m.conn : ConnFromHidPath(i.path);
     return r;
+}
+
+// The receiver is plugged in, but its device has no known way to report the battery.
+bool ReadPresenceOnly(HidDevice& dev, const HidModel& m, std::vector<BatteryReading>& out) {
+    BatteryReading b = BaseReading(dev, m);
+    b.id = Fmt(L"generic:%04x:%04x", dev.info().vid, dev.info().pid);
+    b.online = true;
+    out.push_back(b);
+    return true;
 }
 
 int LiIonPercent(int mv) {

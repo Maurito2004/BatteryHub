@@ -20,6 +20,7 @@ struct FlyoutData {
     int percent = -1;
     bool charging = false, full = false, stale = false, low = false;
     bool simple = false;    // header only (no devices placeholder)
+    bool noBattery = false; // connected, but the device never reports its level
     int lowThreshold = 15;
     std::vector<HistPoint> hist;
     Estimate est;

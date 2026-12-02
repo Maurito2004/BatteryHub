@@ -54,6 +54,7 @@ uint32_t UnixNow() {
 
 void HistoryRecord(const BatteryReading& r) {
     if (r.percent < 0 || r.percent > 100 || !r.online) return;
+    const int level = r.precise >= 0 && r.precise <= 100 ? r.precise : r.percent;
     if (r.id.rfind(L"xinput:", 0) == 0) return;  // slots, not devices (see SaveLastKnown)
     auto& v = Load(r.id);
     const uint32_t now = UnixNow();
@@ -61,9 +62,9 @@ void HistoryRecord(const BatteryReading& r) {
     if (!v.empty()) {
         const HistPoint& last = v.back();
         if (now < last.t) return;  // clock went backwards; wait it out
-        if (last.pct == r.percent && last.charging == chg && now - last.t < kHeartbeatSec) return;
+        if (last.pct == level && last.charging == chg && now - last.t < kHeartbeatSec) return;
     }
-    v.push_back({now, (uint8_t)r.percent, chg});
+    v.push_back({now, (uint8_t)level, chg});
     size_t drop = 0;
     while (drop < v.size() && now - v[drop].t > kKeepSec) ++drop;
     if (drop) v.erase(v.begin(), v.begin() + drop);
@@ -81,7 +82,8 @@ Estimate EstimateRemaining(const std::vector<HistPoint>& h, int pctNow, bool cha
     while (start > 0) {
         const HistPoint& prev = h[start - 1];
         const HistPoint& cur = h[start];
-        if (prev.charging || cur.charging || prev.pct < cur.pct) break;
+        // Voltage-based levels bounce a point or two; only a real charge restarts the stretch.
+        if (prev.charging || cur.charging || cur.pct >= prev.pct + 5) break;
         --start;
     }
     if (h.back().charging) return e;

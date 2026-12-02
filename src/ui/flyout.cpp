@@ -145,6 +145,7 @@ HBITMAP RenderCard(const FlyoutData& d, int dpi, int* outW, int* outH) {
         if (!d.simple) {
             if (d.full) chip = L"Cargada", chipCol = green;
             else if (d.charging) chip = L"Cargando", chipCol = green;
+            else if (d.noBattery) chip = L"Sin datos";
             else if (d.stale) chip = L"En reposo";
             else if (d.low) chip = L"Batería baja", chipCol = red;
             else chip = L"En uso", chipCol = accent;
@@ -193,6 +194,7 @@ HBITMAP RenderCard(const FlyoutData& d, int dpi, int* outW, int* outH) {
         if (d.full) big = L"Completa", note = L"conectada a la corriente";
         else if (d.charging) big = L"Cargando", note = L"conectada a la corriente";
         else if (d.est.ok) big = FormatDuration(d.est.hoursLeft), note = L"hasta descargarse (aprox.)";
+        else if (d.noBattery) big = L"Sin datos", note = L"este dispositivo no informa su batería";
         else if (d.stale) big = L"Sin señal", note = L"último valor conocido";
         else big = L"Calculando…", note = L"se estima tras un rato de uso";
         REAL bwid = TextWidth(g, big, fEst, fmt), swid = TextWidth(g, note, fSmall, fmt);
@@ -311,7 +313,8 @@ HBITMAP RenderCard(const FlyoutData& d, int dpi, int* outW, int* outH) {
         }
         if (!any) {
             SolidBrush t2b(th.text2);
-            const wchar_t* msg = L"Sin historial todavía: se completa mientras lo usás";
+            const wchar_t* msg = d.noBattery ? L"Este dispositivo no informa su batería"
+                                             : L"Sin historial todavía: se completa mientras lo usás";
             REAL mw = TextWidth(g, msg, fSmall, fmt);
             g.DrawString(msg, -1, &fSmall, PointF((cx0 + cx1 - mw) / 2, (cy0 + cy1) / 2 - 8 * k), &fmt, &t2b);
         }

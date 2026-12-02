@@ -30,6 +30,9 @@ bool ReadCompxMouse(HidDevice& dev, const HidModel& m, std::vector<BatteryReadin
         b.online = false;  // asleep / switched off: keep the last value
     } else {
         b.percent = r[6];
+        // The mouse reports its level in coarse steps; the voltage moves long before it does,
+        // so the history (and the time-left estimate) uses the voltage-based level.
+        b.precise = LiIonPercent(mv);
         b.charge = r[7] == 1 ? Charge::Charging : Charge::Discharging;
         DLOG(L"      ATK/VXE: %d%%, %d mV, charging=%u", b.percent, mv, r[7]);
     }

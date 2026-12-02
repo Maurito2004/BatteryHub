@@ -50,6 +50,7 @@ bool ReadCompxMouse(HidDevice&, const HidModel&, std::vector<BatteryReading>&); 
 bool ReadNordic54Mouse(HidDevice&, const HidModel&, std::vector<BatteryReading>&);  // ATK 8K Nordic receivers
 bool ReadAulaKeyboard(HidDevice&, const HidModel&, std::vector<BatteryReading>&);   // AULA F75 / F87 / F99...
 bool ReadGameSir(HidDevice&, const HidModel&, std::vector<BatteryReading>&);        // GameSir 2.4 GHz pads
+bool ReadPresenceOnly(HidDevice&, const HidModel&, std::vector<BatteryReading>&);   // receiver present, no battery data
 
 // Sends `req` as an output report (req[0] = report id, padded to the output
 // length) and waits for an input report accepted by `match`. Every reply is

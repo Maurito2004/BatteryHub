@@ -93,6 +93,8 @@ void SaveLastKnown(const BatteryReading& r) {
                     (DWORD)((v.size() + 1) * sizeof(wchar_t)));
 }
 
+void ForgetLastKnown(const std::wstring& id) { RegDeleteKeyValueW(HKEY_CURRENT_USER, kLastKey, id.c_str()); }
+
 std::vector<BatteryReading> LoadLastKnown() {
     std::vector<BatteryReading> list;
     HKEY key;

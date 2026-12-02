@@ -30,7 +30,12 @@ public:
     // Tray app only: start with last-known values (dimmed) and persist new live ones.
     void EnablePersistence();
 
+    // Level used for history / estimates (voltage-based when the device gives one).
+    static int HistoryLevel(const BatteryReading& r) { return r.precise >= 0 ? r.precise : r.percent; }
+
 private:
+    void MergeWiredTwins(std::vector<BatteryReading>& fresh);
+    std::vector<std::wstring> wired_;  // ids known to be a mouse on its cable
     std::vector<std::unique_ptr<Provider>> providers_;
     std::vector<TrackedDevice> devices_;  // in order of first appearance
     bool persist_ = false;

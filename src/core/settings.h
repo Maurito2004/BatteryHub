@@ -30,6 +30,7 @@ void SetAlias(const std::wstring& deviceId, const std::wstring& alias);  // empt
 struct BatteryReading;
 void SaveLastKnown(const BatteryReading& r);
 std::vector<BatteryReading> LoadLastKnown();
+void ForgetLastKnown(const std::wstring& deviceId);
 
 bool IsAutostartEnabled();
 bool SetAutostart(bool enable);

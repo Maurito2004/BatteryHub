@@ -171,7 +171,8 @@ mismo dispositivo visto por PnP y por GATT aparece una sola vez.
 
 | Dispositivo | Dongle / conexión | Estado |
 |---|---|---|
-| Mouse ATK / VXE / VGN (Compx) | 2.4 GHz, `373B:*` colección `FF02` de 17 bytes | **Verificado** (ATK, dongle `373B:10C9`: % + voltaje + carga) |
+| Mouse ATK / VXE / VGN (Compx) | 2.4 GHz, `373B:*` colección `FF02` de 17 bytes | **Verificado** (ATK, dongle `373B:10C9`: % + voltaje + carga). Con el cable enchufado aparece con otro PID: se une al mismo mouse, *cargando* |
+| Mouse genérico 2.4 GHz (receptor YICHIP) | 2.4 GHz, `3151:3020` | **Se detecta, sin batería**: se muestra con `--`. No hay protocolo público para leerla (hace falta una captura USB del software del fabricante) |
 | Teclado AULA F75 / F75 Pro | 2.4 GHz, `3554:FA09` colección `FF02` de 20 bytes (`col01`) | **Verificado** (91 %). Dormido no responde → se muestra atenuado |
 | AULA F68 / F87 / F99 | 2.4 GHz, `3554:FA08/FA0A/FA10/FA11` | Mismo protocolo, sin verificar |
 | ATK 8K (Nordic nRF54, A9 Pro Max) | 2.4 GHz, `373B:*` colección `FF05/0001` | Sin verificar |
@@ -245,6 +246,10 @@ HeadsetControl · PlayStation — driver `hid-playstation` de Linux.
 - Windows.Gaming.Input no se usa (XInput cubre los mandos Xbox sin WinRT).
 
 ## Versiones
+
+**1.5.1** (02/12/2026): el tiempo estimado ya sale para los mouse ATK (usa el voltaje y no se reinicia por
+rebotes de 1 %), el ATK por cable es el mismo dispositivo (cargando) y los mouse genéricos con receptor
+YICHIP aparecen, sin batería.
 
 **1.5.0** (28/11/2026): instalador propio (`BatteryHub-Setup-1.5.0.exe`, siguiente → siguiente, sin
 admin) y DualSense / DualShock en blanco.
