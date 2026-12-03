@@ -106,37 +106,105 @@ bool IsVisible(const TrackedDevice& d) {
     return d.r.percent >= 0 || d.r.online;
 }
 
-// Exclusive full-screen (D3D), "busy" full-screen apps, or a foreground window
-// covering its whole monitor (borderless-windowed games).
-bool IsBrowserWindow(HWND hwnd) {
+// Full path of the window's executable, lowercase ("" if it can't be read).
+std::wstring WindowExePath(HWND hwnd) {
     DWORD pid = 0;
     GetWindowThreadProcessId(hwnd, &pid);
     HANDLE proc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
-    if (!proc) return false;
+    if (!proc) return L"";
     wchar_t path[MAX_PATH] = {};
     DWORD len = MAX_PATH;
     bool ok = QueryFullProcessImageNameW(proc, 0, path, &len) != 0;
     CloseHandle(proc);
-    if (!ok) return false;
-    const wchar_t* exe = wcsrchr(path, L'\\');
-    exe = exe ? exe + 1 : path;
+    if (!ok) return L"";
+    std::wstring p(path, len);
+    for (auto& c : p) c = (wchar_t)towlower(c);
+    return p;
+}
+
+const wchar_t* ExeName(const std::wstring& path) {
+    size_t s = path.find_last_of(L'\\');
+    return path.c_str() + (s == std::wstring::npos ? 0 : s + 1);
+}
+
+bool IsBrowserExe(const std::wstring& path) {
+    const wchar_t* exe = ExeName(path);
     for (const wchar_t* b : {L"brave.exe", L"chrome.exe", L"msedge.exe", L"firefox.exe", L"opera.exe",
                              L"opera_gx.exe", L"vivaldi.exe", L"arc.exe", L"zen.exe", L"librewolf.exe"})
         if (!_wcsicmp(exe, b)) return true;
     return false;
 }
 
+// Games Windows already knows (Game Bar keeps them in GameConfigStore). Read-only, at most
+// every 10 minutes and only when a new foreground window needs it.
+const std::vector<std::wstring>& KnownGames() {
+    static std::vector<std::wstring> games;
+    static ULONGLONG loaded = 0;
+    ULONGLONG now = GetTickCount64();
+    if (loaded && now - loaded < 10ull * 60 * 1000) return games;
+    loaded = now;
+    games.clear();
+    HKEY key;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"System\\GameConfigStore\\Children", 0, KEY_READ, &key) != ERROR_SUCCESS)
+        return games;
+    for (DWORD i = 0; i < 2000; ++i) {
+        wchar_t name[128];
+        DWORD nlen = 128;
+        if (RegEnumKeyExW(key, i, name, &nlen, nullptr, nullptr, nullptr, nullptr) != ERROR_SUCCESS) break;
+        wchar_t buf[520] = {};
+        DWORD size = sizeof(buf);
+        if (RegGetValueW(key, name, L"MatchedExeFullPath", RRF_RT_REG_SZ, nullptr, buf, &size) != ERROR_SUCCESS)
+            continue;
+        std::wstring p(buf);
+        for (auto& c : p) c = (wchar_t)towlower(c);
+        if (!p.empty() && !IsBrowserExe(p)) games.push_back(p);
+    }
+    RegCloseKey(key);
+    return games;
+}
+
+// A game in a window or borderless (not F11): installed in a store's games folder
+// (Steam, Epic, Riot, Xbox/Game Pass, EA, GOG, Ubisoft), known to Windows, or Roblox.
+bool IsGameExe(const std::wstring& path) {
+    if (path.empty() || IsBrowserExe(path)) return false;
+    std::wstring exe = ExeName(path);
+    for (const wchar_t* r : {L"robloxplayerbeta.exe", L"robloxplayer.exe", L"windows10universal.exe"})
+        if (exe == r) return true;
+    bool helper = false;
+    for (const wchar_t* n : {L"launcher", L"client", L"crash", L"helper", L"setup", L"install", L"update",
+                             L"unins", L"anticheat", L"battleye", L"redist"})
+        if (exe.find(n) != std::wstring::npos) helper = true;
+    if (!helper)
+        for (const wchar_t* d : {L"\\steamapps\\common\\", L"\\epic games\\", L"\\riot games\\", L"\\xboxgames\\",
+                                 L"\\ea games\\", L"\\gog galaxy\\games\\", L"\\ubisoft game launcher\\games\\",
+                                 L"\\minecraft launcher\\"})
+            if (path.find(d) != std::wstring::npos) return true;
+    for (const auto& k : KnownGames())
+        if (k == path) return true;
+    return false;
+}
+
+// Exclusive full-screen (D3D), "busy" full-screen apps, a foreground window covering its
+// whole monitor (borderless games), or (if enabled) a known game in a window.
+
 bool IsFullscreenAppInFront() {
     // A browser in full screen is usually a video, not a game: ignored unless enabled.
     // Checked once per foreground window (this runs every second; OpenProcess is not free).
     HWND front = GetForegroundWindow();
     static HWND lastFront = nullptr;
-    static bool lastIsBrowser = false;
+    static bool lastIsBrowser = false, lastIsGame = false;
     if (front != lastFront) {
         lastFront = front;
-        lastIsBrowser = front && IsBrowserWindow(front);
+        std::wstring path = front ? WindowExePath(front) : L"";
+        lastIsBrowser = IsBrowserExe(path);
+        lastIsGame = !lastIsBrowser && IsGameExe(path);
     }
     if (front && !g->settings.gameModeBrowsers && lastIsBrowser) return false;
+    // Game in a window or borderless/maximized without F11: counts while it's in front.
+    if (front && lastIsGame && g->settings.gameModeWindowed && !IsIconic(front)) {
+        RECT r;
+        if (GetWindowRect(front, &r) && r.right - r.left >= 320 && r.bottom - r.top >= 240) return true;
+    }
     QUERY_USER_NOTIFICATION_STATE st;
     bool queried = SUCCEEDED(SHQueryUserNotificationState(&st));
     if (queried && st == QUNS_RUNNING_D3D_FULL_SCREEN) return true;  // exclusive full screen

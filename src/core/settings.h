@@ -14,6 +14,7 @@ struct Settings {
     bool widgetLeft = true;     // taskbar widget at the left end (default) or next to the clock
     bool gameMode = true;       // hide + stop polling while a full-screen game/app is in front
     bool gameModeBrowsers = false;  // also when a browser (video) is full screen
+    bool gameModeWindowed = true;   // also a game in a window / borderless (not F11) while in front
     int menuTheme = 0;          // 0 = follow Windows, 1 = dark, 2 = light
     bool autoUpdate = true;     // check GitHub for a new version on start + daily (manual check always works)
     std::vector<std::wstring> order;  // device ids in the order the user dragged them

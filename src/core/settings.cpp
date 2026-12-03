@@ -33,6 +33,7 @@ void Settings::Load() {
     widgetLeft = ReadDword(HKEY_CURRENT_USER, kKey, L"WidgetLeft", 1) != 0;
     gameMode = ReadDword(HKEY_CURRENT_USER, kKey, L"GameMode", 1) != 0;
     gameModeBrowsers = ReadDword(HKEY_CURRENT_USER, kKey, L"GameModeBrowsers", 0) != 0;
+    gameModeWindowed = ReadDword(HKEY_CURRENT_USER, kKey, L"GameModeWindowed", 1) != 0;
     menuTheme = Clamp((int)ReadDword(HKEY_CURRENT_USER, kKey, L"MenuTheme", 0), 0, 2);
     autoUpdate = ReadDword(HKEY_CURRENT_USER, kKey, L"AutoUpdate", 1) != 0;
     order.clear();
@@ -54,6 +55,7 @@ void Settings::Save() const {
     WriteDword(L"WidgetLeft", widgetLeft ? 1 : 0);
     WriteDword(L"GameMode", gameMode ? 1 : 0);
     WriteDword(L"GameModeBrowsers", gameModeBrowsers ? 1 : 0);
+    WriteDword(L"GameModeWindowed", gameModeWindowed ? 1 : 0);
     WriteDword(L"MenuTheme", (DWORD)menuTheme);
     WriteDword(L"AutoUpdate", autoUpdate ? 1 : 0);
     std::wstring multi;  // REG_MULTI_SZ: "id1\0id2\0\0"

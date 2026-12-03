@@ -118,6 +118,12 @@ Alt+Tab. Los **navegadores a pantalla completa** (Brave, Chrome, Edge, Firefox, 
 LibreWolf) **no** lo ocultan por defecto, porque suele ser un video; se puede cambiar con *Configuración →
 Ocultar también con el navegador a pantalla completa*.
 
+**Juegos en ventana o sin bordes** (activado por defecto, *Configuración → Modo juego*): un juego cuenta
+aunque no esté en pantalla completa (en ventana o maximizado sin F11), mientras esté delante. Se reconoce
+por la carpeta donde está instalado (Steam, Epic, Riot, Xbox/Game Pass, EA, GOG, Ubisoft; sin contar
+lanzadores ni clientes), por Roblox, o porque la Barra de juegos de Windows ya lo tiene anotado (solo
+lectura de `HKCU\System\GameConfigStore`, como mucho cada 10 minutos).
+
 **Widget en la barra:** es una ventana hija de la barra de tareas (`Shell_TrayWnd`). Por defecto va en
 el extremo izquierdo (con las apps centradas de Windows 11 ese lado siempre está libre); también puede ir
 junto al reloj. Si el lado elegido chocaría con el botón Inicio o con los botones de apps, se pasa solo
@@ -246,6 +252,9 @@ HeadsetControl · PlayStation — driver `hid-playstation` de Linux.
 - Windows.Gaming.Input no se usa (XInput cubre los mandos Xbox sin WinRT).
 
 ## Versiones
+
+**1.6.0** (03/12/2026): el modo juego también esconde BatteryHub con juegos en ventana o maximizados
+sin F11 (Steam, Epic, Riot, Xbox, EA, GOG, Ubisoft, Roblox y los que reconoce Windows).
 
 **1.5.2** (02/12/2026): Configuración abre al instante (dibujo por software: ~30 ms en vez de 1-4 s en
 blanco) y usa ~20 MB mientras está abierta en lugar de ~60 MB.

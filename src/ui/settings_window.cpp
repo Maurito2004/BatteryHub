@@ -82,7 +82,7 @@ struct Act {
     bool None() const { return t == A_NONE; }
 };
 
-enum Key { K_MODE = 1, K_THEME, K_HIDE, K_INTERVAL, K_THRESHOLD, K_GAME, K_GAME_BROWSERS, K_AUTOSTART, K_AUTO_UPDATE };
+enum Key { K_MODE = 1, K_THEME, K_HIDE, K_INTERVAL, K_THRESHOLD, K_GAME, K_GAME_BROWSERS, K_GAME_WINDOWED, K_AUTOSTART, K_AUTO_UPDATE };
 enum Cmd { C_REFRESH = 1, C_CHECK, C_INSTALL, C_RELEASES, C_REPO, C_ISSUES };
 
 enum class Ctl { None, Toggle, Choice, Slider, Buttons, Device, Text };
@@ -434,6 +434,10 @@ std::vector<Group> BuildSection(int s) {
                                     L"Se esconde y deja de consultar los dispositivos hasta que salgas del juego. "
                                     L"Una ventana maximizada normal no cuenta como juego.",
                                     K_GAME, st.gameMode));
+            g.rows.push_back(toggle(L"También con juegos en ventana o sin bordes",
+                                    L"Cuenta un juego en ventana o maximizado sin F11 mientras está delante "
+                                    L"(Steam, Epic, Riot, Xbox, EA, GOG, Ubisoft, Roblox y los que reconoce Windows).",
+                                    K_GAME_WINDOWED, st.gameModeWindowed, !st.gameMode));
             g.rows.push_back(toggle(L"También con el navegador a pantalla completa",
                                     L"Por defecto un video en pantalla completa no lo esconde.", K_GAME_BROWSERS,
                                     st.gameModeBrowsers, !st.gameMode));
@@ -940,6 +944,10 @@ void Do(const Act& a) {
                     break;
                 case K_GAME_BROWSERS:
                     st.gameModeBrowsers = !st.gameModeBrowsers;
+                    host->Changed(SettingsHost::General);
+                    break;
+                case K_GAME_WINDOWED:
+                    st.gameModeWindowed = !st.gameModeWindowed;
                     host->Changed(SettingsHost::General);
                     break;
                 case K_AUTOSTART: host->SetAutostart(!host->Autostart()); break;
